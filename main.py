@@ -7,12 +7,8 @@ from sqlalchemy.orm import sessionmaker, declarative_base, Session
 from sqlalchemy.exc import IntegrityError
 
 SQLALCHEMY_DATABASE_URL = "sqlite:///./contacts.db"
-
-engine = create_engine(
-    SQLALCHEMY_DATABASE_URL, connect_args={"check_same_thread": False}
-)
+engine = create_engine(SQLALCHEMY_DATABASE_URL, connect_args={"check_same_thread": False})
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
-
 Base = declarative_base()
 
 def get_db():
@@ -35,16 +31,16 @@ class ContactDB(Base):
 
 Base.metadata.create_all(bind=engine)
 
-app = FastAPI(title="Contact Book API")
-
-class Contact(ContactCreate):
-    id: int
-    model_config = ConfigDict(from_attributes=True)
 class ContactCreate(BaseModel):
     name: str
     email: str
     phone: str
 
+class Contact(ContactCreate):
+    id: int
+    model_config = ConfigDict(from_attributes=True)
+
+app = FastAPI(title="Contact Book API")
 
 @app.post("/contacts", response_model=Contact)
 def create_contact(contact: ContactCreate, db: DBSession):
@@ -70,7 +66,7 @@ def get_contact(contact_id: int, db: DBSession):
     return contact
     
 @app.put("/contacts/{contact_id}", response_model=Contact)
-def update_contact(contact_id: int, updated_contact: Contact):
+def update_contact(contact_id: int, updated_contact: ContactCreate, db: DBSession):
     db_contact = db.query(ContactDB).filter(ContactDB.id == contact_id).first()
     if db_contact is None:
         raise HTTPException(status_code=404, detail="Contact not found")
